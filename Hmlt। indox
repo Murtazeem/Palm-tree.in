@@ -1,0 +1,1728 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palm Tree Marketplace (palmtree.in) — Buy & Sell with Your Own Seller ID</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        palm: {
+                            50: '#f2f9f5',
+                            100: '#e1f2e8',
+                            200: '#c3e5d2',
+                            300: '#95d0b2',
+                            400: '#5eb38b',
+                            500: '#39966d',
+                            600: '#287856',
+                            700: '#206046',
+                            800: '#1b4d39',
+                            900: '#133829',
+                            950: '#0a2118',
+                        },
+                        amberx: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== AMAZON-STYLE TOP NAVIGATION ==================== -->
+    <header class="sticky top-0 z-40 bg-palm-950 text-white shadow-lg">
+        <!-- Main Header Row -->
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            
+            <!-- 1. Brand Logo -->
+            <div onclick="resetFilters()" class="flex items-center gap-2.5 cursor-pointer group shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-palm-950 flex items-center justify-center shadow-md group-hover:scale-105 transition">
+                    <i class="fa-solid fa-tree text-xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-baseline gap-0.5">
+                        <span class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-white">Palm Tree</span>
+                        <span class="text-xs font-bold text-amber-400">.in</span>
+                    </div>
+                    <p class="text-[10px] text-palm-300 leading-none hidden sm:block">Apni Dukaan, Apna Control</p>
+                </div>
+            </div>
+
+            <!-- 2. Amazon-Style Center Search Bar (Desktop & Tablet) -->
+            <div class="order-3 md:order-2 w-full md:flex-1 md:max-w-2xl flex items-stretch rounded-xl overflow-hidden shadow-sm focus-within:ring-2 focus-within:ring-amber-400 bg-white">
+                <select id="header-category-select" onchange="syncCategoryFromHeader(this.value)" class="bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium px-2.5 sm:px-3 border-r border-slate-300 focus:outline-none max-w-[115px] sm:max-w-[150px] truncate">
+                    <option value="All">All Categories</option>
+                </select>
+                <input type="text" id="global-search-input" oninput="renderMarketplace()" placeholder="Search Palm Tree products, brands, or Seller IDs..." class="flex-grow px-3.5 py-2 text-sm text-slate-900 focus:outline-none">
+                <button onclick="renderMarketplace()" class="bg-amber-400 hover:bg-amber-500 text-palm-950 px-4 sm:px-5 font-bold transition flex items-center justify-center">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+            </div>
+
+            <!-- 3. Right Account, Sell, Admin & Cart Controls -->
+            <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                
+                <!-- Account / Seller ID Button -->
+                <button onclick="handleAccountClick()" class="px-2.5 py-1.5 rounded-xl hover:bg-palm-900 border border-transparent hover:border-palm-700 text-left transition">
+                    <div id="nav-hello-text" class="text-[11px] text-palm-200 leading-tight">Hello, Sign in</div>
+                    <div id="nav-account-label" class="text-xs sm:text-sm font-bold text-white flex items-center gap-1">
+                        <span>Create Seller ID</span>
+                        <i class="fa-solid fa-caret-down text-[10px] text-amber-400"></i>
+                    </div>
+                </button>
+
+                <!-- Sell / Upload Photo Button -->
+                <button onclick="handleSellButtonClick()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-palm-950 font-extrabold text-xs sm:text-sm transition shadow flex items-center gap-1.5">
+                    <i class="fa-solid fa-camera"></i>
+                    <span class="hidden sm:inline">Sell / Upload</span>
+                    <span class="sm:hidden">Sell</span>
+                </button>
+
+                <!-- Master Owner Control Button -->
+                <button id="master-admin-btn" onclick="handleMasterAdminClick()" title="Master Owner Control" class="px-2.5 py-2 rounded-xl bg-palm-800 hover:bg-palm-700 text-emerald-300 border border-palm-700 text-xs font-bold transition flex items-center gap-1.5">
+                    <i id="master-admin-icon" class="fa-solid fa-crown text-amber-400"></i>
+                    <span class="hidden lg:inline">Owner Control</span>
+                </button>
+
+                <!-- 1-Click Download Website (.html) Button -->
+                <button onclick="downloadWebsiteHtml()" title="Download Website File (.html)" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500 text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden xl:inline">Download</span>
+                </button>
+
+                <!-- Cart Drawer Button -->
+                <button onclick="toggleCartDrawer(true)" class="relative px-3 py-2 rounded-xl hover:bg-palm-900 border border-palm-800 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-cart-shopping text-lg text-amber-400"></i>
+                    <span class="hidden xl:inline text-sm font-bold">Cart</span>
+                    <span id="cart-badge" class="bg-amber-400 text-palm-950 font-extrabold text-xs px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Secondary Sub-Nav Bar (Quick Categories & Seller Filter) -->
+        <div class="bg-palm-900 border-t border-palm-800/80 text-xs">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
+                <div id="subnav-categories" class="flex items-center gap-2 shrink-0">
+                    <!-- Dynamic Category Pills -->
+                </div>
+                <div class="flex items-center gap-2 shrink-0 text-palm-200">
+                    <i class="fa-solid fa-store text-amber-400"></i>
+                    <span id="live-stats-text">Loading marketplace...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== LOGGED-IN SELLER ACTION BAR ==================== -->
+    <div id="seller-bar" class="hidden bg-emerald-50 border-b border-emerald-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+                <span class="px-2.5 py-0.5 rounded-full bg-palm-700 text-white font-bold text-xs">
+                    <i class="fa-solid fa-id-badge mr-1"></i> Seller ID: <span id="seller-bar-id">PT-0000</span>
+                </span>
+                <span class="font-semibold text-palm-950" id="seller-bar-store">My Store</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openProductModal()" class="px-3.5 py-1.5 rounded-lg bg-palm-700 hover:bg-palm-800 text-white font-bold text-xs transition shadow-xs flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i> Upload My Photo & Price
+                </button>
+                <button onclick="openMySellerDashboard()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-palm-900 border border-emerald-300 font-bold text-xs transition">
+                    <i class="fa-solid fa-shop mr-1"></i> My Shop (<span id="my-items-count">0</span>)
+                </button>
+                <button onclick="logoutUser()" class="px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 font-semibold text-xs transition">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MASTER OWNER CONTROL BANNER ==================== -->
+    <div id="master-owner-banner" class="hidden bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 text-palm-950 border-b border-amber-600 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
+                <i class="fa-solid fa-crown text-base"></i>
+                <span>MASTER OWNER MODE ACTIVE — पूरे प्लेटफॉर्म, सभी सेलर्स और सभी प्रोडक्ट्स पर आपका पूरा कंट्रोल है!</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openMasterDashboardModal()" class="px-3.5 py-1.5 rounded-lg bg-palm-950 hover:bg-palm-900 text-white font-bold text-xs transition shadow">
+                    <i class="fa-solid fa-sliders mr-1"></i> Manage All Sellers & Products
+                </button>
+                <button onclick="exitMasterAdmin()" class="px-2.5 py-1.5 rounded-lg bg-white/80 hover:bg-white text-palm-950 font-bold text-xs transition">
+                    Lock Admin
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN MARKETPLACE CONTENT ==================== -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-7">
+
+        <!-- Amazon-Style Hero Promo Banner -->
+        <section class="mb-6 rounded-2xl bg-gradient-to-r from-palm-900 via-palm-800 to-emerald-700 text-white p-6 sm:p-9 shadow-md relative overflow-hidden">
+            <div class="relative z-10 max-w-2xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/30 text-amber-300 text-xs font-bold mb-3">
+                    <i class="fa-solid fa-sparkles"></i>
+                    <span id="hero-announcement-badge">India's Open Community Marketplace</span>
+                </div>
+                <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight mb-2.5">
+                    Apni ID Banayein, Photo Upload Karein Aur Behein!
+                </h1>
+                <p class="text-palm-100 text-xs sm:text-sm mb-5 leading-relaxed">
+                    Just like Amazon — anyone can create a free Seller ID on <strong>Palm Tree</strong> in 10 seconds, upload product photos with prices (₹), and get direct orders from buyers.
+                </p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="handleSellButtonClick()" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-palm-950 font-extrabold text-xs sm:text-sm transition shadow-md flex items-center gap-2">
+                        <i class="fa-solid fa-store"></i> Start Selling / Upload Photo
+                    </button>
+                    <button onclick="openAuthModal('signup')" id="hero-create-id-btn" class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs sm:text-sm transition">
+                        <i class="fa-solid fa-user-plus mr-1.5"></i> Create Free Seller ID
+                    </button>
+                </div>
+            </div>
+            <i class="fa-solid fa-tree text-white/10 text-[180px] sm:text-[240px] absolute -right-6 -bottom-12 pointer-events-none"></i>
+        </section>
+
+        <!-- Marketplace Filter & Sort Toolbar -->
+        <section class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                <span class="font-bold text-slate-700">Showing <span id="visible-count" class="text-palm-700">0</span> items</span>
+                <span id="active-filter-chip" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-xs">
+                    <span id="active-filter-text">Filter</span>
+                    <button onclick="resetFilters()" class="hover:text-red-600"><i class="fa-solid fa-xmark"></i></button>
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Filter by Seller -->
+                <select id="seller-filter-select" onchange="renderMarketplace()" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-palm-500">
+                    <option value="All">All Sellers (सभी दुकानें)</option>
+                </select>
+
+                <!-- Sort Dropdown -->
+                <select id="sort-select" onchange="renderMarketplace()" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-palm-500">
+                    <option value="newest">Sort: Newest Arrivals</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Product Grid -->
+        <section>
+            <div id="marketplace-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                <!-- Cards rendered dynamically -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-marketplace" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200 shadow-xs">
+                <div class="w-16 h-16 rounded-2xl bg-palm-50 text-palm-600 flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-box-open"></i>
+                </div>
+                <h3 class="font-display font-bold text-lg text-slate-900 mb-1">No products match your search</h3>
+                <p class="text-xs sm:text-sm text-slate-500 mb-5">Reset filters or be the first to upload an item here!</p>
+                <div class="flex justify-center gap-3">
+                    <button onclick="resetFilters()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50">
+                        Show All Items
+                    </button>
+                    <button onclick="handleSellButtonClick()" class="px-4 py-2 rounded-xl bg-palm-700 text-white font-bold text-xs sm:text-sm hover:bg-palm-800">
+                        + Upload Photo
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-palm-950 text-palm-200 mt-12 border-t border-palm-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-tree text-amber-400 text-lg"></i>
+                <span class="font-display font-extrabold text-white text-base">Palm Tree Marketplace</span>
+                <span class="text-palm-400">| Multi-Vendor Store</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="handleSellButtonClick()" class="hover:text-amber-400 transition">Become a Seller</button>
+                <span>•</span>
+                <button onclick="handleMasterAdminClick()" class="hover:text-amber-400 transition">Owner Control</button>
+                <span>•</span>
+                <button onclick="downloadWebsiteHtml()" class="text-amber-400 hover:text-amber-300 font-bold transition">
+                    <i class="fa-solid fa-download mr-1"></i>Download Website (.html)
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== MODALS & DRAWERS ==================== -->
+
+    <!-- 1. LOGIN / CREATE SELLER ID MODAL -->
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 my-8">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-palm-100 text-palm-700 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-id-card"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Palm Tree Account</h3>
+                        <p class="text-xs text-slate-500">Create your Seller ID to upload photos</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('auth-modal')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Tabs: Create Seller ID vs Login -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mb-5">
+                <button type="button" id="tab-signup-btn" onclick="switchAuthTab('signup')" class="py-2 rounded-lg font-bold text-xs sm:text-sm bg-white text-palm-900 shadow-xs transition">
+                    Create Seller ID
+                </button>
+                <button type="button" id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2 rounded-lg font-bold text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition">
+                    Login Existing ID
+                </button>
+            </div>
+
+            <!-- SIGN UP FORM -->
+            <form id="signup-form" onsubmit="handleSignUp(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Your Full Name (आपका नाम) *</label>
+                    <input type="text" id="reg-name" required placeholder="e.g., Rahul Sharma" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-palm-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Shop / Store Name (आपकी दुकान का नाम) *</label>
+                    <input type="text" id="reg-store" required placeholder="e.g., Rahul Fashion & Plants" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-palm-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp / Mobile *</label>
+                        <input type="tel" id="reg-phone" required placeholder="9876543210" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-palm-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Email ID *</label>
+                        <input type="email" id="reg-email" required placeholder="rahul@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-palm-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Create Password *</label>
+                    <input type="password" id="reg-password" required minlength="6" placeholder="Min 6 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-palm-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-palm-700 hover:bg-palm-800 text-white font-extrabold text-sm transition shadow">
+                    Create My Seller ID & Start Uploading
+                </button>
+            </form>
+
+            <!-- LOGIN FORM -->
+            <form id="login-form" onsubmit="handleEmailLogin(event)" class="hidden space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Registered Email ID *</label>
+                    <input type="email" id="login-email" required placeholder="your@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-palm-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+                    <input type="password" id="login-password" required placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-palm-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-palm-700 hover:bg-palm-800 text-white font-extrabold text-sm transition shadow">
+                    Login to My Seller ID
+                </button>
+            </form>
+
+            <!-- Quick 1-Click Instant Seller ID -->
+            <div class="mt-4 pt-4 border-t border-slate-200 text-center space-y-2">
+                <p class="text-[11px] text-slate-500">Want to test immediately without typing email/password?</p>
+                <button type="button" onclick="quickInstantSellerLogin()" class="w-full py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs sm:text-sm transition border border-amber-300">
+                    <i class="fa-solid fa-bolt mr-1"></i> 1-Click Instant Guest Seller ID
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. UPLOAD / EDIT PRODUCT MODAL (FOR ANY LOGGED-IN SELLER OR MASTER OWNER) -->
+    <div id="product-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 my-8">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 id="product-modal-title" class="font-display font-bold text-xl text-slate-900">Upload Photo & Set Price</h3>
+                    <p id="product-modal-seller-tag" class="text-xs text-palm-700 font-semibold">Listing as: My Store</p>
+                </div>
+                <button onclick="closeModal('product-modal')" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="product-form" onsubmit="saveProductListing(event)" class="space-y-4">
+                <input type="hidden" id="edit-prod-id">
+
+                <!-- Photo Upload Box -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Product Photo (अपनी फोटो चुनें) *</label>
+                    <div class="flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300">
+                        <img id="prod-photo-preview" src="https://placehold.co/300x300/e1f2e8/206046?text=Photo" alt="Preview" class="w-24 h-24 rounded-xl object-cover bg-white border border-slate-200 shrink-0">
+                        <div class="w-full space-y-2">
+                            <label class="cursor-pointer w-full py-2.5 px-4 rounded-xl bg-palm-700 hover:bg-palm-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-xs">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Select Photo from Gallery
+                                <input type="file" accept="image/*" onchange="processProductImage(event)" class="hidden">
+                            </label>
+                            <input type="url" id="prod-photo-url" oninput="previewImageUrl(this.value)" placeholder="Or paste image link (https://...)" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-palm-500 bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Title & Category -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Product Name (सामान का नाम) *</label>
+                        <input type="text" id="prod-title" required placeholder="e.g., Areca Palm / Men's Shirt" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-palm-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Category *</label>
+                        <select id="prod-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-palm-500">
+                            <option value="Plants & Nursery">Plants & Nursery</option>
+                            <option value="Fashion & Lifestyle">Fashion & Lifestyle</option>
+                            <option value="Electronics & Gadgets">Electronics & Gadgets</option>
+                            <option value="Home & Decor">Home & Decor</option>
+                            <option value="Handmade & Gifts">Handmade & Gifts</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Selling Price & MRP -->
+                <div class="grid grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Selling Price / कीमत (₹) *</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-500">₹</span>
+                            <input type="number" id="prod-price" required min="1" placeholder="499" class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold text-palm-900 focus:outline-none focus:ring-2 focus:ring-palm-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">MRP (Optional - % Off)</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400">₹</span>
+                            <input type="number" id="prod-mrp" min="1" placeholder="799" class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-palm-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stock & Description -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Availability</label>
+                        <select id="prod-stock" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                            <option value="true">In Stock</option>
+                            <option value="false">Out of Stock</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Description / Details</label>
+                        <input type="text" id="prod-desc" placeholder="Quality, size, delivery info..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-palm-500">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('product-modal')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-palm-950 font-extrabold text-sm transition shadow">
+                        <i class="fa-solid fa-check mr-1"></i> Publish on Palm Tree
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. MY SELLER DASHBOARD MODAL (MANAGE OWN PROFILE & OWN ITEMS) -->
+    <div id="my-shop-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 my-8 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h3 id="dash-store-title" class="font-display font-bold text-xl text-slate-900">My Seller Shop</h3>
+                        <span id="dash-seller-code" class="px-2.5 py-0.5 rounded-md bg-palm-100 text-palm-800 font-mono font-bold text-xs">PT-0000</span>
+                    </div>
+                    <p id="dash-seller-meta" class="text-xs text-slate-500 mt-0.5">Manage your uploaded photos & prices</p>
+                </div>
+                <button onclick="closeModal('my-shop-modal')" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="py-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100">
+                <button onclick="closeModal('my-shop-modal'); openProductModal();" class="px-4 py-2 rounded-xl bg-palm-700 hover:bg-palm-800 text-white font-bold text-xs sm:text-sm transition shadow-xs">
+                    <i class="fa-solid fa-plus mr-1"></i> Upload New Photo
+                </button>
+                <button onclick="filterByMyStore()" class="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs sm:text-sm transition">
+                    <i class="fa-solid fa-eye mr-1"></i> View My Public Storefront
+                </button>
+            </div>
+
+            <div id="my-shop-products-list" class="flex-grow overflow-y-auto py-4 space-y-3">
+                <!-- User's own uploaded items rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. MASTER OWNER PIN UNLOCK MODAL -->
+    <div id="owner-pin-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <button onclick="closeModal('owner-pin-modal')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <h3 class="font-display font-bold text-xl text-slate-900 mb-1">Master Owner Control</h3>
+            <p class="text-xs text-slate-500 mb-4">Enter Master Owner PIN to control all sellers, delete any photo, or edit platform rules.</p>
+            <form onsubmit="verifyMasterPin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Master PIN (Default: 1234)</label>
+                    <input type="password" id="master-pin-input" maxlength="8" placeholder="••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg font-extrabold tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-palm-950 hover:bg-palm-900 text-amber-400 font-extrabold text-sm transition shadow">
+                    Unlock Master Control
+                </button>
+            </form>
+            <div class="mt-4 pt-3 border-t border-slate-100 text-center">
+                <button type="button" onclick="activateMasterAdmin()" class="text-xs font-bold text-palm-700 hover:underline">
+                    Direct Owner Unlock (1-Click)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. MASTER OWNER CONTROL DASHBOARD (ALL SELLERS, ALL PRODUCTS, SETTINGS) -->
+    <div id="master-dashboard-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 my-8 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-xl bg-amber-400 text-palm-950 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-crown"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-display font-bold text-xl text-slate-900">Palm Tree — Master Owner Control</h3>
+                        <p class="text-xs text-slate-500">Full authority over all Seller IDs, Listings & Store Settings</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('master-dashboard-modal')" class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Admin Tabs -->
+            <div class="flex gap-2 py-3 border-b border-slate-100 overflow-x-auto">
+                <button onclick="switchMasterTab('products')" id="m-tab-products" class="px-4 py-2 rounded-xl bg-palm-900 text-white font-bold text-xs">
+                    All Marketplace Items (<span id="m-count-products">0</span>)
+                </button>
+                <button onclick="switchMasterTab('sellers')" id="m-tab-sellers" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">
+                    Registered Seller IDs (<span id="m-count-sellers">0</span>)
+                </button>
+                <button onclick="switchMasterTab('settings')" id="m-tab-settings" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">
+                    Owner PIN & Settings
+                </button>
+            </div>
+
+            <!-- Tab Content Area -->
+            <div id="master-tab-content" class="flex-grow overflow-y-auto py-4">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. PRODUCT DETAIL MODAL -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-2">
+            <div class="bg-slate-100 h-72 md:h-auto relative">
+                <img id="det-img" src="" alt="" class="w-full h-full object-cover">
+            </div>
+            <div class="p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="det-cat" class="text-[11px] font-bold uppercase px-2.5 py-1 rounded-lg bg-palm-50 text-palm-800">Category</span>
+                        <button onclick="closeModal('detail-modal')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <h3 id="det-title" class="font-display font-bold text-xl text-slate-900 mb-1">Product Name</h3>
+                    <div class="text-xs text-slate-500 mb-3">
+                        Sold by: <button id="det-seller-link" class="font-bold text-palm-700 hover:underline">Seller Store</button>
+                    </div>
+                    <div class="flex items-baseline gap-2 mb-3">
+                        <span id="det-price" class="font-display font-extrabold text-2xl text-palm-800">₹ 0</span>
+                        <span id="det-mrp" class="text-xs text-slate-400 line-through"></span>
+                        <span id="det-discount" class="text-xs font-bold text-emerald-600"></span>
+                    </div>
+                    <p id="det-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5"></p>
+                </div>
+
+                <div class="space-y-2">
+                    <button id="det-cart-btn" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-palm-950 font-extrabold text-sm transition shadow-xs">
+                        <i class="fa-solid fa-cart-plus mr-1.5"></i> Add to Cart
+                    </button>
+                    <button id="det-wa-btn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-whatsapp text-base"></i> Chat & Buy Direct from Seller
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. SHOPPING CART DRAWER -->
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex justify-end">
+        <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between">
+            <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-palm-950 text-white">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-cart-shopping text-amber-400"></i>
+                    <h3 class="font-display font-bold text-lg">Shopping Cart</h3>
+                </div>
+                <button onclick="toggleCartDrawer(false)" class="w-8 h-8 rounded-full hover:bg-palm-900 flex items-center justify-center text-palm-200">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="cart-items-list" class="flex-grow overflow-y-auto p-4 space-y-3">
+                <!-- Cart items -->
+            </div>
+
+            <div class="p-5 border-t border-slate-200 bg-slate-50 space-y-3">
+                <div class="flex items-center justify-between font-bold text-slate-900">
+                    <span>Subtotal:</span>
+                    <span id="cart-subtotal" class="font-display text-xl text-palm-800">₹ 0</span>
+                </div>
+                <button onclick="checkoutCartWhatsApp()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm transition shadow flex items-center justify-center gap-2">
+                    <i class="fa-brands fa-whatsapp text-lg"></i> Place Order via WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FIREBASE & MARKETPLACE SCRIPT ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, addDoc, updateDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Initialize Firebase with Environment Config
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'palm-tree-marketplace';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let firebaseUser = null;
+
+        // Marketplace State
+        let allProducts = [];
+        let allSellers = [];
+        let currentSellerProfile = null; // Currently logged-in user's Seller ID profile
+        let isMasterAdmin = false;
+        let masterPin = '1234';
+        let platformWhatsapp = '919876543210';
+        let cart = [];
+
+        // Filter State
+        let selectedCategory = 'All';
+        let selectedSellerId = 'All';
+        let uploadedImageBase64 = '';
+
+        // Initial Showcase Items (Seeded once if marketplace is empty)
+        const INITIAL_SHOWCASE_ITEMS = [
+            {
+                title: 'Royal Areca Palm Indoor Plant',
+                price: 699,
+                mrp: 999,
+                category: 'Plants & Nursery',
+                description: 'Fresh air-purifying Areca Palm plant with white self-watering pot. Ideal for living room & office.',
+                imageUrl: 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&fit=crop&w=600&q=80',
+                sellerId: 'PT-1001',
+                sellerName: 'Palm Tree Official',
+                sellerPhone: '919876543210',
+                inStock: true,
+                featured: true,
+                createdAt: Date.now() - 10000
+            },
+            {
+                title: 'Handwoven Bamboo Table Lamp',
+                price: 1249,
+                mrp: 1799,
+                category: 'Home & Decor',
+                description: 'Eco-friendly warm LED bamboo lamp handcrafted by rural artisans.',
+                imageUrl: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=600&q=80',
+                sellerId: 'PT-1002',
+                sellerName: 'Aarav Handicrafts',
+                sellerPhone: '919876543210',
+                inStock: true,
+                featured: true,
+                createdAt: Date.now() - 20000
+            },
+            {
+                title: 'Premium Cotton Linen Casual Shirt',
+                price: 899,
+                mrp: 1499,
+                category: 'Fashion & Lifestyle',
+                description: 'Breathable pure cotton-linen blend shirt in olive green. All sizes available.',
+                imageUrl: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=600&q=80',
+                sellerId: 'PT-1003',
+                sellerName: 'Meera Trends Studio',
+                sellerPhone: '919876543210',
+                inStock: true,
+                featured: false,
+                createdAt: Date.now() - 30000
+            },
+            {
+                title: 'Terracotta Ceramic Planter Set (Set of 2)',
+                price: 549,
+                mrp: 799,
+                category: 'Plants & Nursery',
+                description: 'Breathable clay pots with drainage holes and matching saucers.',
+                imageUrl: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=600&q=80',
+                sellerId: 'PT-1001',
+                sellerName: 'Palm Tree Official',
+                sellerPhone: '919876543210',
+                inStock: true,
+                featured: false,
+                createdAt: Date.now() - 40000
+            }
+        ];
+
+        // --- BOOTSTRAP FIREBASE ---
+        async function initApp() {
+            if (!firebaseConfig) {
+                showToast('Running in offline preview mode', 'error');
+                return;
+            }
+
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            // RULE 3: Authenticate FIRST before any Firestore listener
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error('Auth error:', err);
+            }
+
+            onAuthStateChanged(auth, (user) => {
+                firebaseUser = user;
+                if (user) {
+                    startRealtimeListeners();
+                }
+            });
+        }
+
+        // --- FIRESTORE REAL-TIME LISTENERS (RULE 1 & RULE 2 Compliant) ---
+        function startRealtimeListeners() {
+            if (!firebaseUser || !db) return;
+
+            // 1. Listen to Shared Public Products
+            const productsCol = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+            onSnapshot(productsCol, async (snapshot) => {
+                if (snapshot.empty && !window._seededOnce) {
+                    window._seededOnce = true;
+                    // Seed initial showcase products so store looks rich
+                    for (const item of INITIAL_SHOWCASE_ITEMS) {
+                        await addDoc(productsCol, item);
+                    }
+                    return;
+                }
+
+                allProducts = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                updateCategoryAndSellerDropdowns();
+                renderMarketplace();
+                updateSellerDashboardCounts();
+            }, (err) => {
+                console.error('Products listener error:', err);
+            });
+
+            // 2. Listen to Registered Sellers / Users
+            const sellersCol = collection(db, 'artifacts', appId, 'public', 'data', 'sellers');
+            onSnapshot(sellersCol, (snapshot) => {
+                allSellers = snapshot.docs.map(d => ({ docId: d.id, ...d.data() }));
+
+                // Check if current logged-in seller is still valid/not banned
+                if (currentSellerProfile) {
+                    const updated = allSellers.find(s => s.sellerId === currentSellerProfile.sellerId);
+                    if (updated) {
+                        currentSellerProfile = updated;
+                        if (updated.isBanned) {
+                            showToast('Your Seller ID has been suspended by the Master Owner.', 'error');
+                            logoutUser();
+                        }
+                    }
+                }
+                updateCategoryAndSellerDropdowns();
+                renderMarketplace();
+            }, (err) => {
+                console.error('Sellers listener error:', err);
+            });
+
+            // 3. Listen to Platform Settings (Master PIN, WhatsApp)
+            const settingsDoc = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'platform');
+            onSnapshot(settingsDoc, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    if (data.masterPin) masterPin = data.masterPin;
+                    if (data.platformWhatsapp) platformWhatsapp = data.platformWhatsapp;
+                    if (data.announcement) {
+                        document.getElementById('hero-announcement-badge').textContent = data.announcement;
+                    }
+                }
+            }, (err) => {
+                console.error('Settings listener error:', err);
+            });
+        }
+
+        // --- ACCOUNT & SELLER ID CREATION / LOGIN ---
+        window.handleAccountClick = function() {
+            if (currentSellerProfile) {
+                openMySellerDashboard();
+            } else {
+                openAuthModal('signup');
+            }
+        };
+
+        window.handleSellButtonClick = function() {
+            if (currentSellerProfile) {
+                if (currentSellerProfile.isBanned) {
+                    showToast('Your Seller ID is blocked by Owner.', 'error');
+                    return;
+                }
+                openProductModal();
+            } else if (isMasterAdmin) {
+                openProductModal();
+            } else {
+                showToast('Create your free Seller ID first to upload photos!');
+                openAuthModal('signup');
+            }
+        };
+
+        window.openAuthModal = function(tab = 'signup') {
+            switchAuthTab(tab);
+            openModal('auth-modal');
+        };
+
+        window.switchAuthTab = function(tab) {
+            const signupForm = document.getElementById('signup-form');
+            const loginForm = document.getElementById('login-form');
+            const signupBtn = document.getElementById('tab-signup-btn');
+            const loginBtn = document.getElementById('tab-login-btn');
+
+            if (tab === 'signup') {
+                signupForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                signupBtn.className = 'py-2 rounded-lg font-bold text-xs sm:text-sm bg-white text-palm-900 shadow-xs transition';
+                loginBtn.className = 'py-2 rounded-lg font-bold text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition';
+            } else {
+                signupForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                loginBtn.className = 'py-2 rounded-lg font-bold text-xs sm:text-sm bg-white text-palm-900 shadow-xs transition';
+                signupBtn.className = 'py-2 rounded-lg font-bold text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition';
+            }
+        };
+
+        // Register New Seller ID
+        window.handleSignUp = async function(e) {
+            e.preventDefault();
+            if (!firebaseUser || !db) return;
+
+            const name = document.getElementById('reg-name').value.trim();
+            const storeName = document.getElementById('reg-store').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const password = document.getElementById('reg-password').value;
+
+            // Check if email already exists
+            const existing = allSellers.find(s => s.email === email);
+            if (existing) {
+                showToast('This email already has a Seller ID! Please login.', 'error');
+                switchAuthTab('login');
+                document.getElementById('login-email').value = email;
+                return;
+            }
+
+            const generatedSellerId = 'PT-' + Math.floor(1000 + Math.random() * 9000);
+            const newSeller = {
+                sellerId: generatedSellerId,
+                name,
+                storeName,
+                phone,
+                email,
+                password,
+                isBanned: false,
+                createdAt: Date.now()
+            };
+
+            try {
+                const sellersCol = collection(db, 'artifacts', appId, 'public', 'data', 'sellers');
+                const docRef = await addDoc(sellersCol, newSeller);
+                currentSellerProfile = { docId: docRef.id, ...newSeller };
+                updateLoggedInUI();
+                closeModal('auth-modal');
+                showToast(`Welcome ${name}! Your Seller ID (${generatedSellerId}) is ready.`);
+                openProductModal(); // Immediately let them upload their first photo!
+            } catch (err) {
+                console.error(err);
+                showToast('Could not create Seller ID. Try again.', 'error');
+            }
+        };
+
+        // Login Existing Seller ID
+        window.handleEmailLogin = function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+
+            const found = allSellers.find(s => s.email === email && s.password === password);
+            if (!found) {
+                showToast('Invalid email or password!', 'error');
+                return;
+            }
+            if (found.isBanned) {
+                showToast('This Seller ID has been suspended by the Master Owner.', 'error');
+                return;
+            }
+
+            currentSellerProfile = found;
+            updateLoggedInUI();
+            closeModal('auth-modal');
+            showToast(`Logged in as ${found.storeName} (${found.sellerId})`);
+        };
+
+        // 1-Click Instant Guest Seller ID
+        window.quickInstantSellerLogin = async function() {
+            if (!firebaseUser || !db) return;
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const quickSeller = {
+                sellerId: 'PT-' + randomNum,
+                name: 'Seller #' + randomNum,
+                storeName: 'Palm Seller #' + randomNum,
+                phone: platformWhatsapp,
+                email: `seller${randomNum}@palmtree.in`,
+                password: 'guest',
+                isBanned: false,
+                createdAt: Date.now()
+            };
+
+            try {
+                const sellersCol = collection(db, 'artifacts', appId, 'public', 'data', 'sellers');
+                const docRef = await addDoc(sellersCol, quickSeller);
+                currentSellerProfile = { docId: docRef.id, ...quickSeller };
+                updateLoggedInUI();
+                closeModal('auth-modal');
+                showToast(`Instant Seller ID ${quickSeller.sellerId} created! Upload your photo now.`);
+                openProductModal();
+            } catch (err) {
+                console.error(err);
+                showToast('Error creating instant ID.', 'error');
+            }
+        };
+
+        window.logoutUser = function() {
+            currentSellerProfile = null;
+            updateLoggedInUI();
+            showToast('Logged out from Seller ID.');
+        };
+
+        function updateLoggedInUI() {
+            const helloText = document.getElementById('nav-hello-text');
+            const accountLabel = document.getElementById('nav-account-label');
+            const sellerBar = document.getElementById('seller-bar');
+            const heroCreateBtn = document.getElementById('hero-create-id-btn');
+
+            if (currentSellerProfile) {
+                helloText.textContent = `Hello, ${currentSellerProfile.name}`;
+                accountLabel.innerHTML = `<span>${currentSellerProfile.storeName}</span> <i class="fa-solid fa-caret-down text-[10px] text-amber-400"></i>`;
+                sellerBar.classList.remove('hidden');
+                document.getElementById('seller-bar-id').textContent = currentSellerProfile.sellerId;
+                document.getElementById('seller-bar-store').textContent = currentSellerProfile.storeName;
+                if (heroCreateBtn) heroCreateBtn.classList.add('hidden');
+                updateSellerDashboardCounts();
+            } else {
+                helloText.textContent = 'Hello, Sign in';
+                accountLabel.innerHTML = `<span>Create Seller ID</span> <i class="fa-solid fa-caret-down text-[10px] text-amber-400"></i>`;
+                sellerBar.classList.add('hidden');
+                if (heroCreateBtn) heroCreateBtn.classList.remove('hidden');
+            }
+            renderMarketplace();
+        }
+
+        function updateSellerDashboardCounts() {
+            if (!currentSellerProfile) return;
+            const myItems = allProducts.filter(p => p.sellerId === currentSellerProfile.sellerId);
+            document.getElementById('my-items-count').textContent = myItems.length;
+        }
+
+        // --- PHOTO UPLOAD & COMPRESSION ---
+        window.processProductImage = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 720;
+                    const scale = MAX_WIDTH / img.width;
+                    canvas.width = img.width > MAX_WIDTH ? MAX_WIDTH : img.width;
+                    canvas.height = img.width > MAX_WIDTH ? img.height * scale : img.height;
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    // Compress to JPEG 0.78 quality so it fits easily inside Firestore 1MB document limit
+                    uploadedImageBase64 = canvas.toDataURL('image/jpeg', 0.78);
+                    document.getElementById('prod-photo-preview').src = uploadedImageBase64;
+                    document.getElementById('prod-photo-url').value = '';
+                    showToast('Photo ready to publish!');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.previewImageUrl = function(url) {
+            if (url && url.trim().length > 5) {
+                uploadedImageBase64 = url.trim();
+                document.getElementById('prod-photo-preview').src = uploadedImageBase64;
+            }
+        };
+
+        // --- ADD / EDIT / DELETE PRODUCT LISTINGS ---
+        window.openProductModal = function(prodId = null) {
+            const form = document.getElementById('product-form');
+            form.reset();
+            uploadedImageBase64 = '';
+
+            const activeSellerName = currentSellerProfile
+                ? `${currentSellerProfile.storeName} (${currentSellerProfile.sellerId})`
+                : 'Palm Tree Official (Master Owner)';
+            document.getElementById('product-modal-seller-tag').textContent = `Listing as: ${activeSellerName}`;
+
+            if (prodId) {
+                const prod = allProducts.find(p => p.id === prodId);
+                if (!prod) return;
+                document.getElementById('product-modal-title').textContent = 'Edit Item & Price';
+                document.getElementById('edit-prod-id').value = prod.id;
+                document.getElementById('prod-title').value = prod.title;
+                document.getElementById('prod-category').value = prod.category;
+                document.getElementById('prod-price').value = prod.price;
+                document.getElementById('prod-mrp').value = prod.mrp || '';
+                document.getElementById('prod-stock').value = prod.inStock ? 'true' : 'false';
+                document.getElementById('prod-desc').value = prod.description || '';
+                document.getElementById('prod-photo-preview').src = prod.imageUrl;
+                uploadedImageBase64 = prod.imageUrl;
+                if (prod.imageUrl.startsWith('http')) {
+                    document.getElementById('prod-photo-url').value = prod.imageUrl;
+                }
+            } else {
+                document.getElementById('product-modal-title').textContent = 'Upload Photo & Set Price';
+                document.getElementById('edit-prod-id').value = '';
+                document.getElementById('prod-photo-preview').src = 'https://placehold.co/300x300/e1f2e8/206046?text=Upload+Photo';
+            }
+
+            openModal('product-modal');
+        };
+
+        window.saveProductListing = async function(e) {
+            e.preventDefault();
+            if (!firebaseUser || !db) return;
+
+            const id = document.getElementById('edit-prod-id').value;
+            const title = document.getElementById('prod-title').value.trim();
+            const category = document.getElementById('prod-category').value;
+            const price = parseFloat(document.getElementById('prod-price').value) || 0;
+            const mrp = parseFloat(document.getElementById('prod-mrp').value) || null;
+            const inStock = document.getElementById('prod-stock').value === 'true';
+            const description = document.getElementById('prod-desc').value.trim();
+            const fallback = `https://placehold.co/600x600/e1f2e8/206046?text=${encodeURIComponent(title)}`;
+            const imageUrl = uploadedImageBase64 || fallback;
+
+            try {
+                if (id) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'products', id);
+                    await updateDoc(docRef, {
+                        title, category, price, mrp, inStock, description, imageUrl
+                    });
+                    showToast('Product updated on Palm Tree!');
+                } else {
+                    const sellerId = currentSellerProfile ? currentSellerProfile.sellerId : 'PT-OWNER';
+                    const sellerName = currentSellerProfile ? currentSellerProfile.storeName : 'Palm Tree Official';
+                    const sellerPhone = currentSellerProfile ? currentSellerProfile.phone : platformWhatsapp;
+
+                    const productsCol = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+                    await addDoc(productsCol, {
+                        title,
+                        category,
+                        price,
+                        mrp,
+                        inStock,
+                        description,
+                        imageUrl,
+                        sellerId,
+                        sellerName,
+                        sellerPhone,
+                        featured: isMasterAdmin,
+                        createdAt: Date.now()
+                    });
+                    showToast('Your photo & price is now LIVE on Palm Tree!');
+                }
+                closeModal('product-modal');
+            } catch (err) {
+                console.error('Error saving product:', err);
+                showToast('Failed to save item. Try a smaller photo.', 'error');
+            }
+        };
+
+        window.deleteProductListing = async function(prodId) {
+            if (!firebaseUser || !db) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', prodId));
+                cart = cart.filter(c => c.id !== prodId);
+                updateCartUI();
+                showToast('Item deleted from Palm Tree.');
+                if (!document.getElementById('my-shop-modal').classList.contains('hidden')) {
+                    openMySellerDashboard();
+                }
+                if (!document.getElementById('master-dashboard-modal').classList.contains('hidden')) {
+                    renderMasterTabContent();
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Error deleting item.', 'error');
+            }
+        };
+
+        // --- MY SELLER DASHBOARD ---
+        window.openMySellerDashboard = function() {
+            if (!currentSellerProfile) return;
+            document.getElementById('dash-store-title').textContent = currentSellerProfile.storeName;
+            document.getElementById('dash-seller-code').textContent = currentSellerProfile.sellerId;
+            document.getElementById('dash-seller-meta').textContent = `Owner: ${currentSellerProfile.name} | Phone: ${currentSellerProfile.phone}`;
+
+            const myItems = allProducts.filter(p => p.sellerId === currentSellerProfile.sellerId);
+            const listEl = document.getElementById('my-shop-products-list');
+
+            if (myItems.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-10 text-slate-400">
+                        <i class="fa-solid fa-camera text-3xl mb-2"></i>
+                        <p class="text-sm font-medium">You haven't uploaded any photos yet.</p>
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = myItems.map(p => `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="${p.imageUrl}" class="w-14 h-14 rounded-xl object-cover bg-white border border-slate-200 shrink-0">
+                            <div class="min-w-0">
+                                <h4 class="font-bold text-sm text-slate-900 truncate">${p.title}</h4>
+                                <div class="text-xs font-extrabold text-palm-700">${formatINR(p.price)} • <span class="text-slate-500 font-normal">${p.category}</span></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="closeModal('my-shop-modal'); openProductModal('${p.id}')" class="px-3 py-1.5 rounded-lg bg-palm-100 text-palm-900 font-bold text-xs hover:bg-palm-200">
+                                Edit
+                            </button>
+                            <button onclick="deleteProductListing('${p.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 font-bold text-xs hover:bg-red-100">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            openModal('my-shop-modal');
+        };
+
+        window.filterByMyStore = function() {
+            if (!currentSellerProfile) return;
+            closeModal('my-shop-modal');
+            filterBySeller(currentSellerProfile.sellerId);
+        };
+
+        // --- MASTER OWNER ADMIN CONTROL ---
+        window.handleMasterAdminClick = function() {
+            if (isMasterAdmin) {
+                openMasterDashboardModal();
+            } else {
+                document.getElementById('master-pin-input').value = '';
+                openModal('owner-pin-modal');
+                setTimeout(() => document.getElementById('master-pin-input').focus(), 100);
+            }
+        };
+
+        window.verifyMasterPin = function(e) {
+            e.preventDefault();
+            const entered = document.getElementById('master-pin-input').value.trim();
+            if (entered === masterPin) {
+                activateMasterAdmin();
+            } else {
+                showToast('Wrong Master PIN! Default is 1234.', 'error');
+            }
+        };
+
+        window.activateMasterAdmin = function() {
+            isMasterAdmin = true;
+            closeModal('owner-pin-modal');
+            document.getElementById('master-owner-banner').classList.remove('hidden');
+            renderMarketplace();
+            showToast('Master Owner Control Unlocked! You control everything.');
+        };
+
+        window.exitMasterAdmin = function() {
+            isMasterAdmin = false;
+            document.getElementById('master-owner-banner').classList.add('hidden');
+            renderMarketplace();
+            showToast('Master Admin Locked.');
+        };
+
+        let currentMasterTab = 'products';
+        window.openMasterDashboardModal = function() {
+            document.getElementById('m-count-products').textContent = allProducts.length;
+            document.getElementById('m-count-sellers').textContent = allSellers.length;
+            switchMasterTab('products');
+            openModal('master-dashboard-modal');
+        };
+
+        window.switchMasterTab = function(tab) {
+            currentMasterTab = tab;
+            ['products', 'sellers', 'settings'].forEach(t => {
+                const btn = document.getElementById(`m-tab-${t}`);
+                btn.className = t === tab
+                    ? 'px-4 py-2 rounded-xl bg-palm-900 text-white font-bold text-xs'
+                    : 'px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200';
+            });
+            renderMasterTabContent();
+        };
+
+        function renderMasterTabContent() {
+            const container = document.getElementById('master-tab-content');
+            document.getElementById('m-count-products').textContent = allProducts.length;
+            document.getElementById('m-count-sellers').textContent = allSellers.length;
+
+            if (currentMasterTab === 'products') {
+                container.innerHTML = `
+                    <div class="space-y-2.5">
+                        ${allProducts.map(p => `
+                            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <img src="${p.imageUrl}" class="w-12 h-12 rounded-xl object-cover bg-white border border-slate-200 shrink-0">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <h5 class="font-bold text-sm text-slate-900 truncate">${p.title}</h5>
+                                            ${p.featured ? '<span class="px-2 py-0.5 rounded bg-amber-200 text-amber-950 text-[10px] font-extrabold">Choice</span>' : ''}
+                                        </div>
+                                        <p class="text-xs text-slate-500">Seller: <strong>${p.sellerName}</strong> (${p.sellerId}) • <strong class="text-palm-800">${formatINR(p.price)}</strong></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="toggleFeaturedProduct('${p.id}', ${!p.featured})" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs">
+                                        ${p.featured ? 'Unfeature' : '★ Choice'}
+                                    </button>
+                                    <button onclick="closeModal('master-dashboard-modal'); openProductModal('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-palm-100 hover:bg-palm-200 text-palm-900 font-bold text-xs">
+                                        Edit
+                                    </button>
+                                    <button onclick="deleteProductListing('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('') || '<p class="text-center text-sm text-slate-400 py-8">No products in marketplace.</p>'}
+                    </div>
+                `;
+            } else if (currentMasterTab === 'sellers') {
+                container.innerHTML = `
+                    <div class="space-y-2.5">
+                        ${allSellers.map(s => {
+                            const count = allProducts.filter(p => p.sellerId === s.sellerId).length;
+                            return `
+                                <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-bold text-sm text-slate-900">${s.storeName}</span>
+                                            <span class="px-2 py-0.5 rounded bg-palm-100 text-palm-800 font-mono text-xs font-bold">${s.sellerId}</span>
+                                            ${s.isBanned ? '<span class="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold">BLOCKED</span>' : ''}
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-0.5">Owner: ${s.name} • Email: ${s.email} • Phone: ${s.phone} • Items: <strong>${count}</strong></p>
+                                    </div>
+                                    <button onclick="toggleBanSeller('${s.docId}', ${!s.isBanned})" class="px-3 py-1.5 rounded-xl font-bold text-xs ${s.isBanned ? 'bg-emerald-600 text-white' : 'bg-red-100 text-red-700 hover:bg-red-200'}">
+                                        ${s.isBanned ? 'Unblock Seller' : 'Block Seller'}
+                                    </button>
+                                </div>
+                            `;
+                        }).join('') || '<p class="text-center text-sm text-slate-400 py-8">No external sellers registered yet.</p>'}
+                    </div>
+                `;
+            } else if (currentMasterTab === 'settings') {
+                container.innerHTML = `
+                    <div class="space-y-6">
+                        <form onsubmit="saveMasterSettings(event)" class="max-w-md space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Master Owner PIN</label>
+                                <input type="text" id="set-master-pin" value="${masterPin}" required maxlength="8" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Platform WhatsApp Number (with 91)</label>
+                                <input type="text" id="set-plat-wa" value="${platformWhatsapp}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Hero Banner Tagline</label>
+                                <input type="text" id="set-announcement" value="${document.getElementById('hero-announcement-badge').textContent}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                            </div>
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-palm-800 hover:bg-palm-900 text-white font-bold text-sm">
+                                Save Master Settings
+                            </button>
+                        </form>
+
+                        <!-- Download Standalone HTML File Box -->
+                        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 max-w-md">
+                            <h4 class="font-display font-bold text-sm text-palm-950 mb-1">
+                                <i class="fa-solid fa-file-code text-emerald-700 mr-1.5"></i>Download Complete Website (.html)
+                            </h4>
+                            <p class="text-xs text-slate-600 mb-3">
+                                Save the complete Palm Tree Marketplace file directly to your phone or computer.
+                            </p>
+                            <button type="button" onclick="downloadWebsiteHtml()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm transition shadow flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-download"></i> Download palm-tree-marketplace.html
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        window.toggleFeaturedProduct = async function(prodId, status) {
+            if (!db) return;
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', prodId), { featured: status });
+            showToast(status ? 'Marked as Palm Tree Choice!' : 'Removed from Choice.');
+            renderMasterTabContent();
+        };
+
+        window.toggleBanSeller = async function(sellerDocId, banStatus) {
+            if (!db) return;
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sellers', sellerDocId), { isBanned: banStatus });
+            showToast(banStatus ? 'Seller ID blocked.' : 'Seller ID unblocked.');
+            renderMasterTabContent();
+        };
+
+        window.saveMasterSettings = async function(e) {
+            e.preventDefault();
+            if (!db) return;
+            const newPin = document.getElementById('set-master-pin').value.trim() || '1234';
+            const newWa = document.getElementById('set-plat-wa').value.trim();
+            const newAnn = document.getElementById('set-announcement').value.trim();
+
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'platform'), {
+                masterPin: newPin,
+                platformWhatsapp: newWa,
+                announcement: newAnn
+            }, { merge: true });
+
+            showToast('Master Owner settings updated!');
+            closeModal('master-dashboard-modal');
+        };
+
+        // --- MARKETPLACE RENDERING, FILTERING & SORTING ---
+        function updateCategoryAndSellerDropdowns() {
+            const categories = ['All', ...new Set(allProducts.map(p => p.category).filter(Boolean))];
+            
+            // Header Select
+            const headerSel = document.getElementById('header-category-select');
+            headerSel.innerHTML = categories.map(c => `<option value="${c}" ${c === selectedCategory ? 'selected' : ''}>${c === 'All' ? 'All Categories' : c}</option>`).join('');
+
+            // Subnav Pills
+            const subnav = document.getElementById('subnav-categories');
+            subnav.innerHTML = categories.map(c => {
+                const active = c === selectedCategory;
+                return `<button onclick="selectCategory('${c.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-lg font-semibold transition ${active ? 'bg-amber-400 text-palm-950 font-bold' : 'text-palm-100 hover:bg-palm-800'}">${c}</button>`;
+            }).join('');
+
+            // Seller Filter Select
+            const sellerMap = new Map();
+            allProducts.forEach(p => {
+                if (p.sellerId) sellerMap.set(p.sellerId, p.sellerName || p.sellerId);
+            });
+            const sellerSel = document.getElementById('seller-filter-select');
+            let sellerOptions = `<option value="All">All Sellers (${sellerMap.size} Shops)</option>`;
+            sellerMap.forEach((name, id) => {
+                sellerOptions += `<option value="${id}" ${id === selectedSellerId ? 'selected' : ''}>${name} (${id})</option>`;
+            });
+            sellerSel.innerHTML = sellerOptions;
+
+            document.getElementById('live-stats-text').textContent = `${allProducts.length} Live Items • ${sellerMap.size} Active Sellers`;
+        }
+
+        window.syncCategoryFromHeader = function(val) {
+            selectedCategory = val;
+            updateCategoryAndSellerDropdowns();
+            renderMarketplace();
+        };
+
+        window.selectCategory = function(cat) {
+            selectedCategory = cat;
+            updateCategoryAndSellerDropdowns();
+            renderMarketplace();
+        };
+
+        window.filterBySeller = function(sellerId) {
+            selectedSellerId = sellerId;
+            document.getElementById('seller-filter-select').value = sellerId;
+            renderMarketplace();
+            window.scrollTo({ top: 260, behavior: 'smooth' });
+        };
+
+        window.resetFilters = function() {
+            selectedCategory = 'All';
+            selectedSellerId = 'All';
+            document.getElementById('global-search-input').value = '';
+            document.getElementById('sort-select').value = 'newest';
+            updateCategoryAndSellerDropdowns();
+            renderMarketplace();
+        };
+
+        window.renderMarketplace = function() {
+            const grid = document.getElementById('marketplace-grid');
+            const emptyBox = document.getElementById('empty-marketplace');
+            const search = document.getElementById('global-search-input').value.toLowerCase().trim();
+            const sellerFilter = document.getElementById('seller-filter-select').value;
+            selectedSellerId = sellerFilter;
+            const sortBy = document.getElementById('sort-select').value;
+
+            // Update Filter Chip
+            const filterChip = document.getElementById('active-filter-chip');
+            if (selectedCategory !== 'All' || selectedSellerId !== 'All' || search) {
+                filterChip.classList.remove('hidden');
+                const parts = [];
+                if (selectedCategory !== 'All') parts.push(selectedCategory);
+                if (selectedSellerId !== 'All') parts.push(`Seller: ${selectedSellerId}`);
+                if (search) parts.push(`"${search}"`);
+                document.getElementById('active-filter-text').textContent = parts.join(' • ');
+            } else {
+                filterChip.classList.add('hidden');
+            }
+
+            // Filter
+            let filtered = allProducts.filter(p => {
+                const matchCat = selectedCategory === 'All' || p.category === selectedCategory;
+                const matchSeller = selectedSellerId === 'All' || p.sellerId === selectedSellerId;
+                const matchSearch = !search ||
+                    (p.title && p.title.toLowerCase().includes(search)) ||
+                    (p.sellerName && p.sellerName.toLowerCase().includes(search)) ||
+                    (p.sellerId && p.sellerId.toLowerCase().includes(search)) ||
+                    (p.category && p.category.toLowerCase().includes(search));
+                return matchCat && matchSeller && matchSearch;
+            });
+
+            // Sort
+            if (sortBy === 'price_asc') {
+                filtered.sort((a, b) => a.price - b.price);
+            } else if (sortBy === 'price_desc') {
+                filtered.sort((a, b) => b.price - a.price);
+            } else {
+                filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            }
+
+            document.getElementById('visible-count').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyBox.classList.remove('hidden');
+                return;
+            }
+
+            emptyBox.classList.add('hidden');
+
+            grid.innerHTML = filtered.map(p => {
+                const discountPct = (p.mrp && p.mrp > p.price)
+                    ? Math.round(((p.mrp - p.price) / p.mrp) * 100)
+                    : 0;
+
+                const canManage = isMasterAdmin || (currentSellerProfile && currentSellerProfile.sellerId === p.sellerId);
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col justify-between group">
+                        <div>
+                            <!-- Product Photo -->
+                            <div onclick="openProductDetail('${p.id}')" class="relative aspect-square bg-slate-100 overflow-hidden cursor-pointer">
+                                <img src="${p.imageUrl}" alt="${p.title}" onerror="this.src='https://placehold.co/600x600/e1f2e8/206046?text=Palm+Tree'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                
+                                ${p.featured ? `
+                                    <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-palm-950 text-amber-400 text-[10px] font-extrabold tracking-wide shadow">
+                                        Palm Tree's <span class="text-white">Choice</span>
+                                    </span>
+                                ` : ''}
+
+                                ${!p.inStock ? `
+                                    <div class="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
+                                        <span class="px-3 py-1 rounded-lg bg-red-600 text-white font-bold text-xs">Out of Stock</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <!-- Info -->
+                            <div class="p-4 pb-2">
+                                <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
+                                    <span>${p.category}</span>
+                                    <button onclick="filterBySeller('${p.sellerId}')" class="font-semibold text-palm-700 hover:underline truncate max-w-[140px]" title="View all items by ${p.sellerName}">
+                                        <i class="fa-solid fa-store text-[10px] mr-0.5"></i> ${p.sellerName}
+                                    </button>
+                                </div>
+
+                                <h3 onclick="openProductDetail('${p.id}')" class="font-display font-bold text-base text-slate-900 group-hover:text-palm-700 cursor-pointer line-clamp-1">
+                                    ${p.title}
+                                </h3>
+
+                                <!-- Amazon-style Price Block -->
+                                <div class="flex items-baseline gap-2 mt-1.5">
+                                    <span class="font-display font-extrabold text-xl text-slate-900">${formatINR(p.price)}</span>
+                                    ${discountPct > 0 ? `
+                                        <span class="text-xs text-slate-400 line-through">${formatINR(p.mrp)}</span>
+                                        <span class="text-xs font-extrabold text-emerald-600">(${discountPct}% off)</span>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Actions -->
+                        <div class="p-4 pt-2 space-y-2">
+                            <button onclick="addToCart('${p.id}')" ${!p.inStock ? 'disabled' : ''} class="w-full py-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition shadow-xs flex items-center justify-center gap-1.5 ${p.inStock ? 'bg-amber-400 hover:bg-amber-300 text-palm-950' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
+                                <i class="fa-solid fa-cart-plus"></i> Add to Cart
+                            </button>
+
+                            ${canManage ? `
+                                <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-100">
+                                    <button onclick="openProductModal('${p.id}')" class="py-1.5 rounded-lg bg-palm-50 hover:bg-palm-100 text-palm-800 font-bold text-xs">
+                                        <i class="fa-solid fa-pen mr-1"></i> Edit
+                                    </button>
+                                    <button onclick="deleteProductListing('${p.id}')" class="py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs">
+                                        <i class="fa-solid fa-trash mr-1"></i> Delete
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        // --- PRODUCT DETAIL MODAL ---
+        window.openProductDetail = function(prodId) {
+            const p = allProducts.find(item => item.id === prodId);
+            if (!p) return;
+
+            document.getElementById('det-img').src = p.imageUrl;
+            document.getElementById('det-cat').textContent = p.category;
+            document.getElementById('det-title').textContent = p.title;
+            document.getElementById('det-price').textContent = formatINR(p.price);
+            document.getElementById('det-desc').textContent = p.description || 'Quality verified listing on Palm Tree Marketplace.';
+
+            const sellerBtn = document.getElementById('det-seller-link');
+            sellerBtn.textContent = `${p.sellerName} (${p.sellerId})`;
+            sellerBtn.onclick = () => {
+                closeModal('detail-modal');
+                filterBySeller(p.sellerId);
+            };
+
+            const mrpEl = document.getElementById('det-mrp');
+            const discEl = document.getElementById('det-discount');
+            if (p.mrp && p.mrp > p.price) {
+                const pct = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+                mrpEl.textContent = formatINR(p.mrp);
+                discEl.textContent = `${pct}% OFF`;
+            } else {
+                mrpEl.textContent = '';
+                discEl.textContent = '';
+            }
+
+            document.getElementById('det-cart-btn').onclick = () => {
+                addToCart(p.id);
+                closeModal('detail-modal');
+            };
+
+            document.getElementById('det-wa-btn').onclick = () => {
+                const phone = (p.sellerPhone || platformWhatsapp).replace(/\D/g, '');
+                const msg = encodeURIComponent(`Hi *${p.sellerName}*, I saw your item *"${p.title}"* (${formatINR(p.price)}) on *Palm Tree Marketplace* and want to buy it!`);
+                window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+            };
+
+            openModal('detail-modal');
+        };
+
+        // --- SHOPPING CART ---
+        window.addToCart = function(prodId) {
+            const p = allProducts.find(item => item.id === prodId);
+            if (!p || !p.inStock) return;
+            const found = cart.find(c => c.id === prodId);
+            if (found) found.qty += 1;
+            else cart.push({ id: prodId, qty: 1 });
+            updateCartUI();
+            showToast(`Added "${p.title}" to cart!`);
+        };
+
+        window.updateCartItemQty = function(prodId, delta) {
+            const idx = cart.findIndex(c => c.id === prodId);
+            if (idx === -1) return;
+            cart[idx].qty += delta;
+            if (cart[idx].qty <= 0) cart.splice(idx, 1);
+            updateCartUI();
+        };
+
+        function updateCartUI() {
+            const badge = document.getElementById('cart-badge');
+            const list = document.getElementById('cart-items-list');
+            const subtotalEl = document.getElementById('cart-subtotal');
+
+            const count = cart.reduce((s, i) => s + i.qty, 0);
+            badge.textContent = count;
+
+            if (cart.length === 0) {
+                list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">Your Palm Tree Cart is empty.</div>`;
+                subtotalEl.textContent = '₹ 0';
+                return;
+            }
+
+            let total = 0;
+            list.innerHTML = cart.map(c => {
+                const p = allProducts.find(item => item.id === c.id);
+                if (!p) return '';
+                const sub = p.price * c.qty;
+                total += sub;
+                return `
+                    <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                        <img src="${p.imageUrl}" class="w-14 h-14 rounded-xl object-cover bg-white border border-slate-200">
+                        <div class="flex-grow min-w-0">
+                            <h5 class="font-bold text-xs sm:text-sm text-slate-900 truncate">${p.title}</h5>
+                            <div class="text-[11px] text-slate-500">Seller: ${p.sellerName}</div>
+                            <div class="text-xs font-extrabold text-palm-800 mt-0.5">${formatINR(sub)}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="updateCartItemQty('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs">-</button>
+                            <span class="text-xs font-bold w-4 text-center">${c.qty}</span>
+                            <button onclick="updateCartItemQty('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            subtotalEl.textContent = formatINR(total);
+        }
+
+        window.toggleCartDrawer = function(open) {
+            const drawer = document.getElementById('cart-drawer');
+            if (open) {
+                updateCartUI();
+                drawer.classList.remove('hidden');
+            } else {
+                drawer.classList.add('hidden');
+            }
+        };
+
+        window.checkoutCartWhatsApp = function() {
+            if (cart.length === 0) {
+                showToast('Cart is empty!', 'error');
+                return;
+            }
+            let lines = ['Hello *Palm Tree Marketplace*! I want to order:'];
+            let total = 0;
+            cart.forEach((c, i) => {
+                const p = allProducts.find(item => item.id === c.id);
+                if (p) {
+                    const sub = p.price * c.qty;
+                    total += sub;
+                    lines.push(`${i + 1}. ${p.title} (Seller: ${p.sellerName}) x${c.qty} = ${formatINR(sub)}`);
+                }
+            });
+            lines.push(`\n*Total Order Value: ${formatINR(total)}*`);
+            const phone = platformWhatsapp.replace(/\D/g, '');
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
+        };
+
+        // --- HELPERS ---
+        function formatINR(val) {
+            return '₹ ' + Number(val || 0).toLocaleString('en-IN');
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `${type === 'error' ? 'bg-red-600' : 'bg-palm-950'} text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 text-xs sm:text-sm font-semibold pointer-events-auto transition-all`;
+            el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation text-amber-300' : 'fa-circle-check text-amber-400'}"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3200);
+        }
+
+        window.openModal = function(id) {
+            document.getElementById(id).classList.remove('hidden');
+        };
+
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        // --- ONE-CLICK DOWNLOAD WEBSITE AS STANDALONE .HTML FILE ---
+        window.downloadWebsiteHtml = function() {
+            try {
+                // Clone the current DOM so we can clean transient UI states (like toasts or open modals)
+                const docClone = document.documentElement.cloneNode(true);
+                const toastBox = docClone.querySelector('#toast-container');
+                if (toastBox) toastBox.innerHTML = '';
+
+                // Ensure all modals/drawers start closed in the downloaded file
+                ['auth-modal', 'product-modal', 'my-shop-modal', 'owner-pin-modal', 'master-dashboard-modal', 'detail-modal', 'cart-drawer'].forEach(modalId => {
+                    const el = docClone.querySelector('#' + modalId);
+                    if (el && !el.classList.contains('hidden')) {
+                        el.classList.add('hidden');
+                    }
+                });
+
+                const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'palm-tree-marketplace.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                showToast('Downloading palm-tree-marketplace.html...');
+            } catch (err) {
+                console.error('Download error:', err);
+                showToast('Could not download file. Try again.', 'error');
+            }
+        };
+
+        // Start App
+        initApp();
+    </script>
+</body>
+</html>
+```
